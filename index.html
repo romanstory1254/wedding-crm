@@ -1248,6 +1248,11 @@ textarea.t-in{min-height:104px;resize:vertical;line-height:1.6}
               </div>
               <sc-for list="{{ g.rows }}" as="v" hint-placeholder-count="2">
                 <div style="position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:10px;padding-right:36px">
+                  <div style="grid-column:1/-1;display:flex;align-items:center;gap:6px">
+                    <span style="font-size:12px;font-weight:700;color:#3182f6;min-width:32px">{{ v.orderNo }}</span>
+                    <button type="button" onClick="{{ v.onUp }}" disabled="{{ v.isFirst }}" style="{{ v.upStyle }}" title="앞으로">▲</button>
+                    <button type="button" onClick="{{ v.onDown }}" disabled="{{ v.isLast }}" style="{{ v.downStyle }}" title="뒤로">▼</button>
+                  </div>
                   <input class="t-in" value="{{ v.title }}" onChange="{{ v.onTitle }}" placeholder="영상 제목">
                   <input class="t-in" value="{{ v.url }}" onChange="{{ v.onUrl }}" placeholder="유튜브 링크">
                   <select class="t-in" value="{{ v.cat }}" onChange="{{ v.onCat }}">
@@ -2845,8 +2850,22 @@ class Component extends DCLogic {
     };
     const allVids = c.videos || [];
     v.videoGroups = VCATS.map((k, gi) => {
-      const rows = allVids.map((vid, i) => ({ vid, i })).filter(o => vidCat(o.vid) === k).map(({ vid, i }) => ({
+      const idxs = allVids.map((vid, i) => ({ vid, i })).filter(o => vidCat(o.vid) === k).map(o => o.i);
+      const moveVid = (r, d) => {
+        const a = idxs[r], b = idxs[r + d];
+        if (a == null || b == null) return;
+        const arr = allVids.slice(); [arr[a], arr[b]] = [arr[b], arr[a]];
+        this.setCfg('videos', arr);
+      };
+      const mvBase = 'width:30px;height:30px;border:1px solid #e5e8eb;border-radius:8px;background:#fff;color:#4e5968;font-size:13px;font-weight:700;line-height:1;';
+      const rows = idxs.map(i => ({ vid: allVids[i], i })).map(({ vid, i }, r) => ({
         title: vid.title, url: vid.url,
+        orderNo: (r + 1) + '번',
+        isFirst: r === 0, isLast: r === idxs.length - 1,
+        upStyle: mvBase + (r === 0 ? 'opacity:.3;cursor:default' : 'cursor:pointer'),
+        downStyle: mvBase + (r === idxs.length - 1 ? 'opacity:.3;cursor:default' : 'cursor:pointer'),
+        onUp: () => moveVid(r, -1),
+        onDown: () => moveVid(r, 1),
         onTitle: e => this.setCfg('videos', allVids.map((x, j) => j === i ? { ...x, title: e.target.value } : x)),
         onUrl: e => this.setCfg('videos', allVids.map((x, j) => j === i ? { ...x, url: e.target.value } : x)),
         cat: k, catOptions: VCATS.map(x => ({ value: x, label: x + '로 분류' })),
